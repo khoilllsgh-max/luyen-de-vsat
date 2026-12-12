@@ -1,0 +1,563 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user profile for an authenticated V-SAT Math participant (PII isolated to owner).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Public display name shown on authored exams and leaderboard."
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Private user email address (only readable by owner)."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Avatar image URL."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when user profile was first created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when user profile was last updated."
+        }
+      },
+      "required": ["uid", "displayName", "createdAt", "updatedAt"]
+    },
+    "StudentAccount": {
+      "title": "StudentAccount",
+      "description": "Teacher-provisioned student account metadata (passwords are hashed and managed solely by Firebase Auth, never stored in Firestore).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the student account."
+        },
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40,
+          "pattern": "^[a-z0-9._-]+$",
+          "description": "Unique lowercase login username assigned by the teacher."
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Student full display name."
+        },
+        "className": {
+          "type": "string",
+          "maxLength": 50,
+          "description": "Optional class or group label (e.g., 12A1)."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Optional teacher note."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["student"],
+          "description": "Fixed student role marker."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the student account is currently enabled for login and exam submission."
+        },
+        "allowedSubjects": {
+          "type": "array",
+          "description": "List of 1 to 3 permitted exam subjects ('toan', 'ly', 'hoa') assigned by the teacher (defaults to all subjects for legacy records)."
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Admin UID who provisioned this student account."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "uid",
+        "username",
+        "fullName",
+        "className",
+        "note",
+        "role",
+        "active",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VsatExamDocument": {
+      "title": "VsatExamDocument",
+      "description": "A 4-part V-SAT Math exam stored in Firestore for multi-user access and sharing.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Exam document identifier."
+        },
+        "subject": {
+          "type": "string",
+          "enum": ["toan", "ly", "hoa"],
+          "description": "Exam subject identifier (defaults to toan if omitted for legacy exams)."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Exam title."
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50,
+          "description": "Exam code (e.g., VSAT-TOAN-01)."
+        },
+        "source": {
+          "type": "string",
+          "maxLength": 150,
+          "description": "Source description or institution."
+        },
+        "durationMinutes": {
+          "type": "number",
+          "description": "Exam duration in minutes (10 to 240)."
+        },
+        "openAt": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Optional ISO-8601 timestamp when students are allowed to start the exam (empty string means unrestricted)."
+        },
+        "closeAt": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Optional ISO-8601 timestamp when the exam window closes for students (empty string means unrestricted)."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public", "private"],
+          "description": "Controls whether the exam is publicly accessible to all visitors or private to the author."
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the authenticated user who created the exam."
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Non-PII display name of the author."
+        },
+        "part1": {
+          "type": "array",
+          "description": "Part 1 True/False questions (up to 20 items)."
+        },
+        "part2": {
+          "type": "array",
+          "description": "Part 2 Multiple Choice questions (up to 20 items)."
+        },
+        "part3": {
+          "type": "array",
+          "description": "Part 3 Matching questions (up to 20 items)."
+        },
+        "part4": {
+          "type": "array",
+          "description": "Part 4 Short Answer questions (up to 20 items)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last modification."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "code",
+        "source",
+        "durationMinutes",
+        "visibility",
+        "authorId",
+        "authorName",
+        "part1",
+        "part2",
+        "part3",
+        "part4",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ExamMediaDocument": {
+      "title": "ExamMediaDocument",
+      "description": "Offloaded embedded image asset belonging to a V-SAT exam so image-heavy exams never exceed Firestore's 1 MiB single-document limit.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Media document identifier (e.g., m0, m1)."
+        },
+        "examId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent exam document ID."
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the exam author."
+        },
+        "dataUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 750000,
+          "description": "Compressed data:image/* URL string."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the media asset was saved."
+        }
+      },
+      "required": ["id", "examId", "authorId", "dataUrl", "createdAt"]
+    },
+    "ExamAttemptDocument": {
+      "title": "ExamAttemptDocument",
+      "description": "Immutable record of a user's completed exam attempt and full answer sheet.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Attempt document ID."
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the user who submitted the attempt."
+        },
+        "examId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID of the exam taken."
+        },
+        "examTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Title of the exam at submission time."
+        },
+        "examCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50,
+          "description": "Code of the exam at submission time."
+        },
+        "elapsedSeconds": {
+          "type": "number",
+          "description": "Time taken in seconds (0 to 86400)."
+        },
+        "scoringMode": {
+          "type": "string",
+          "enum": ["vsat_1236", "gdpt_percent"],
+          "description": "Part 1 scoring scale used."
+        },
+        "answers": {
+          "type": "object",
+          "description": "Submitted answers across parts 1-4."
+        },
+        "result": {
+          "type": "object",
+          "description": "Computed grading breakdown."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["submitted"],
+          "description": "Terminal status locking the attempt from modification."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of submission."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "examId",
+        "examTitle",
+        "examCode",
+        "elapsedSeconds",
+        "scoringMode",
+        "answers",
+        "result",
+        "status",
+        "createdAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public, non-PII leaderboard score entry for multi-user rankings.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Leaderboard entry ID."
+        },
+        "examId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID of the exam."
+        },
+        "examTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Exam title."
+        },
+        "examCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50,
+          "description": "Exam code."
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the participant."
+        },
+        "userName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Non-PII display name shown on leaderboard."
+        },
+        "userPhoto": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional avatar URL."
+        },
+        "totalScore": {
+          "type": "number",
+          "description": "Total V-SAT raw score achieved."
+        },
+        "maxScore": {
+          "type": "number",
+          "description": "Maximum possible V-SAT score."
+        },
+        "scale10Score": {
+          "type": "number",
+          "description": "Converted 10-point score."
+        },
+        "part1Earned": {
+          "type": "number",
+          "description": "Points earned in Part 1."
+        },
+        "part2Earned": {
+          "type": "number",
+          "description": "Points earned in Part 2."
+        },
+        "part3Earned": {
+          "type": "number",
+          "description": "Points earned in Part 3."
+        },
+        "part4Earned": {
+          "type": "number",
+          "description": "Points earned in Part 4."
+        },
+        "elapsedSeconds": {
+          "type": "number",
+          "description": "Completion duration in seconds."
+        },
+        "scoringMode": {
+          "type": "string",
+          "enum": ["vsat_1236", "gdpt_percent"],
+          "description": "Scoring mode used."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "description": "Always public so list queries can safely enforce visibility."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of submission."
+        }
+      },
+      "required": [
+        "id",
+        "examId",
+        "examTitle",
+        "examCode",
+        "userId",
+        "userName",
+        "totalScore",
+        "maxScore",
+        "scale10Score",
+        "part1Earned",
+        "part2Earned",
+        "part3Earned",
+        "part4Earned",
+        "elapsedSeconds",
+        "scoringMode",
+        "visibility",
+        "createdAt"
+      ]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Server-managed marker document granting admin moderation privileges.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": ["uid"]
+    },
+    "TeacherDeviceLock": {
+      "title": "TeacherDeviceLock",
+      "description": "Single-device binding record storing the SHA-256 hash of the authorized teacher browser device key.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Teacher/Admin Firebase Auth UID matching the document ID."
+        },
+        "deviceKeyHash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "Lowercase hex SHA-256 hash of the high-entropy local browser device key."
+        },
+        "deviceLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Human-readable browser and platform label for the registered teacher device."
+        },
+        "locked": {
+          "type": "boolean",
+          "description": "When true, only the browser holding the matching deviceKey may sign in as teacher."
+        },
+        "lockVersion": {
+          "type": "number",
+          "description": "Device lock protocol version (1 to 10)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the device lock was first created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest device lock update."
+        }
+      },
+      "required": ["uid", "deviceKeyHash", "deviceLabel", "locked", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profiles (owner-only read/write, PII isolated)."
+    },
+    "/students/{studentId}": {
+      "schema": { "$ref": "#/entities/StudentAccount" },
+      "description": "Teacher-managed student account directory (passwords handled exclusively by Firebase Auth)."
+    },
+    "/exams/{examId}": {
+      "schema": { "$ref": "#/entities/VsatExamDocument" },
+      "description": "Shared community exams (public) and author-owned private exams."
+    },
+    "/exams/{examId}/media/{mediaId}": {
+      "schema": { "$ref": "#/entities/ExamMediaDocument" },
+      "description": "Offloaded embedded question images for large multi-image exams, inheriting parent exam visibility and ownership."
+    },
+    "/attempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/ExamAttemptDocument" },
+      "description": "Private immutable exam submission records belonging to individual users (and reviewable by admin)."
+    },
+    "/leaderboard/{entryId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public non-PII exam rankings visible to all visitors."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Trusted admin role markers (client writes forbidden)."
+    },
+    "/teacherDevices/{teacherUid}": {
+      "schema": { "$ref": "#/entities/TeacherDeviceLock" },
+      "description": "Single-device lock record restricting teacher login to one registered device."
+    }
+  }
+}

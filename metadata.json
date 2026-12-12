@@ -1,0 +1,8 @@
+{
+  "name": "Remix Remix Remix Remix VSAT Math Exam Builder",
+  "description": "Create VSAT math tests with 4-part structures and LaTeX support, featuring automatic scoring and custom file uploads.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
